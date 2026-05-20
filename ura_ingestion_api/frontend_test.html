@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>URA Invoice Ingestion Test</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        margin: 2rem;
+        max-width: 900px;
+      }
+      form {
+        display: flex;
+        gap: 0.75rem;
+        align-items: center;
+        margin-bottom: 1rem;
+      }
+      button {
+        cursor: pointer;
+        padding: 0.55rem 0.8rem;
+      }
+      pre {
+        background: #111827;
+        color: #e5e7eb;
+        overflow: auto;
+        padding: 1rem;
+        min-height: 16rem;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>URA Ingestion Test</h1>
+    <h2>Invoice Extraction</h2>
+    <form id="uploadForm">
+      <input id="invoiceFile" type="file" accept=".pdf,.xlsx,.xls" required />
+      <button type="submit">Upload</button>
+    </form>
+    <h2>Green List Excel Parse</h2>
+    <form id="greenListForm">
+      <input id="greenListFile" type="file" accept=".xlsx,.xls" required />
+      <button type="submit">Parse</button>
+    </form>
+    <pre id="output">Upload a PDF or Excel invoice to see the parsed JSON.</pre>
+
+    <script>
+      const form = document.getElementById("uploadForm");
+      const greenListForm = document.getElementById("greenListForm");
+      const fileInput = document.getElementById("invoiceFile");
+      const greenListInput = document.getElementById("greenListFile");
+      const output = document.getElementById("output");
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const formData = new FormData();
+        formData.append("file", fileInput.files[0]);
+        output.textContent = "Uploading...";
+
+        try {
+          const response = await fetch("/api/v1/ingest", {
+            method: "POST",
+            body: formData,
+          });
+          const data = await response.json();
+          output.textContent = JSON.stringify(data, null, 2);
+        } catch (error) {
+          output.textContent = `Request failed: ${error.message}`;
+        }
+      });
+
+      greenListForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const formData = new FormData();
+        formData.append("file", greenListInput.files[0]);
+        output.textContent = "Parsing green list...";
+
+        try {
+          const response = await fetch("/api/v1/green-list/parse", {
+            method: "POST",
+            body: formData,
+          });
+          const data = await response.json();
+          output.textContent = JSON.stringify(data, null, 2);
+        } catch (error) {
+          output.textContent = `Request failed: ${error.message}`;
+        }
+      });
+    </script>
+  </body>
+</html>
